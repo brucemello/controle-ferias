@@ -200,8 +200,8 @@ function salvarJornadaBH(horas) {
 // ---------- E-mail do RH e lembrete ----------
 function ultimoEmailBancoHoras_() {
   // Ignora os próprios lembretes (o assunto deles também contém o texto do e-mail do RH)
-  const th = GmailApp.search('subject:"' + BH_CONFIG.assuntoEmailRH + '" -subject:"hora de exportar" -from:me newer_than:60d', 0, 5)
-    .filter(t => t.getFirstMessageSubject().indexOf("hora de exportar") < 0);
+  const th = GmailApp.search('subject:"' + BH_CONFIG.assuntoEmailRH + '" -subject:"hora de exportar" -subject:"Controle de Férias" -from:me newer_than:60d', 0, 5)
+    .filter(t => !/hora de exportar|Controle de Férias/.test(t.getFirstMessageSubject()));
   if (!th.length) return null;
   const d = th[0].getLastMessageDate();
   return { id: th[0].getId(), assunto: th[0].getFirstMessageSubject(), data: Utilities.formatDate(d, tz_(), "dd/MM/yyyy"), ms: d.getTime() };
@@ -229,7 +229,8 @@ function verificarBancoHoras_() {
     // No máximo um lembrete por dia, até o saldo ser importado
     const hoje = Utilities.formatDate(new Date(), tz_(), "yyyy-MM-dd");
     if (props.getProperty("BH_LEMBRETE_DIA") === hoje) return;
-    enviarEmail_(lider, "⏰ Banco de horas: hora de exportar e importar (" + em.assunto + ")", "Lembrete do banco de horas",
+    const mes = (String(em.assunto).match(/\d{2}\/\d{4}/) || [em.data.slice(3)])[0];
+    enviarEmail_(lider, "🏖️ Controle de Férias: importe o saldo do banco de horas de " + mes, "Lembrete do banco de horas",
       "<p>O RH enviou o <b>" + esc_(em.assunto) + "</b> em <b>" + em.data + "</b>, e o controle de férias ainda não recebeu esse saldo.</p>" +
       "<ol><li>Abra o relatório de banco de horas pelo link do e-mail do RH.</li>" +
       "<li>Na tabela <b>Banco de horas por TOTVER</b>, clique em <b>⋮ → Exportar → Google Planilhas</b>.</li>" +
