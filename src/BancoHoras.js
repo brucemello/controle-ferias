@@ -14,10 +14,7 @@ const BH_CONFIG = {
   tituloExportacao: "Saldo Banco de Horas",
   assuntoEmailRH: "Dashboard de Banco de Horas",
   jornadaPadrao: 8,
-  diasAlertaVencimento: 30,
-  // Só estes e-mails recebem o lembrete de exportar/importar o banco de horas.
-  // Nas cópias de outros TLs (ex.: planilha modelo) o lembrete não é enviado.
-  destinatariosLembrete: ["bruce.mello@totvs.com.br"]
+  diasAlertaVencimento: 30
 };
 
 function jornadaHoras_() {
@@ -212,7 +209,7 @@ function ultimoEmailBancoHoras_() {
 
 // Chamado de hora em hora pela rotina automática:
 //  - se apareceu uma exportação nova de banco de horas sua, importa;
-//  - se chegou o e-mail do RH e ainda não houve importação depois dele, lembra o gestor (uma vez por e-mail).
+//  - se chegou o e-mail do RH e ainda não houve importação depois dele, lembra o gestor (no máximo uma vez por dia).
 function verificarBancoHoras_() {
   const props = PropertiesService.getScriptProperties();
   try {
@@ -227,16 +224,17 @@ function verificarBancoHoras_() {
     const em = ultimoEmailBancoHoras_();
     const lider = String(emailLider_() || "").trim().toLowerCase();
     if (!em || !lider) return;
-    if (BH_CONFIG.destinatariosLembrete.indexOf(lider) < 0) return;
     const ult = props.getProperty("BH_ULTIMA_IMPORTACAO");
     if (ult && new Date(ult).getTime() >= em.ms) return;
-    if (props.getProperty("BH_LEMBRETE_ENVIADO") === em.id) return;
+    // No máximo um lembrete por dia, até o saldo ser importado
+    const hoje = Utilities.formatDate(new Date(), tz_(), "yyyy-MM-dd");
+    if (props.getProperty("BH_LEMBRETE_DIA") === hoje) return;
     enviarEmail_(lider, "⏰ Banco de horas: hora de exportar e importar (" + em.assunto + ")", "Lembrete do banco de horas",
       "<p>O RH enviou o <b>" + esc_(em.assunto) + "</b> em <b>" + em.data + "</b>, e o controle de férias ainda não recebeu esse saldo.</p>" +
       "<ol><li>Abra o relatório de banco de horas pelo link do e-mail do RH.</li>" +
       "<li>Na tabela <b>Banco de horas por TOTVER</b>, clique em <b>⋮ → Exportar → Google Planilhas</b>.</li>" +
       "<li>Pronto: em até 1 hora o script importa sozinho. Ou abra o dashboard → <b>Banco de horas → Importar agora</b>.</li></ol>");
-    props.setProperty("BH_LEMBRETE_ENVIADO", em.id);
+    props.setProperty("BH_LEMBRETE_DIA", hoje);
   } catch (e) { Logger.log("Lembrete banco de horas: " + e.message); }
 }
 
