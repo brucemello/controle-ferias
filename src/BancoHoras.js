@@ -202,7 +202,9 @@ function salvarJornadaBH(horas) {
 
 // ---------- E-mail do RH e lembrete ----------
 function ultimoEmailBancoHoras_() {
-  const th = GmailApp.search('subject:"' + BH_CONFIG.assuntoEmailRH + '" newer_than:60d', 0, 1);
+  // Ignora os próprios lembretes (o assunto deles também contém o texto do e-mail do RH)
+  const th = GmailApp.search('subject:"' + BH_CONFIG.assuntoEmailRH + '" -subject:"hora de exportar" -from:me newer_than:60d', 0, 5)
+    .filter(t => t.getFirstMessageSubject().indexOf("hora de exportar") < 0);
   if (!th.length) return null;
   const d = th[0].getLastMessageDate();
   return { id: th[0].getId(), assunto: th[0].getFirstMessageSubject(), data: Utilities.formatDate(d, tz_(), "dd/MM/yyyy"), ms: d.getTime() };
